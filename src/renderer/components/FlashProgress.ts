@@ -16,7 +16,7 @@ export const FlashProgress = {
     // --- Active flash: progress bar + cancel -------------------------------
     if (active && progress) {
       const pct = progress.percentage ?? 0;
-      return m('.panel.panel--action', [
+      return m('.card.card--action', [
         m('h2', stageLabel[progress.stage]),
         m('.progress', [
           m('.progress__bar', { style: { width: `${Math.min(100, Math.max(0, pct))}%` } }),
@@ -37,30 +37,30 @@ export const FlashProgress = {
 
     // --- Success -----------------------------------------------------------
     if (status === 'done') {
-      return m('.panel.panel--action', [
+      return m('.card.card--action', [
         m('h2', '✔ Flash complete'),
         m('p.muted', 'The image was written and verified successfully.'),
-        m('button.button.button--primary', { onclick: () => store.reset() }, 'Flash again'),
+        m('button.button', { onclick: () => store.reset() }, 'Flash again'),
       ]);
     }
 
     // --- Error -------------------------------------------------------------
     if (status === 'error' && result) {
       const cancelled = result.error?.includes('Cancelled');
-      return m('.panel.panel--action', [
+      return m('.card.card--action', [
         m('h2', cancelled ? 'Cancelled' : '✖ Flash failed'),
         result.error ? m('pre.error-box', result.error) : null,
-        m('button.button.button--primary', { onclick: () => store.reset() }, 'Flash again'),
+        m('button.button', { onclick: () => store.reset() }, 'Flash again'),
       ]);
     }
 
     // --- Idle --------------------------------------------------------------
-    return m('.panel.panel--action', [
+    return m('.card.card--action', [
       m('h2', '3 · Flash'),
       !ready
         ? m('p.muted', 'Select an image source and a target drive to begin.')
         : m('p.muted', 'Your data on the target drive will be permanently erased.'),
-      m('button.button.button--primary.button--big', {
+      m('button.button.button--big', {
         disabled: !ready || !canFlash(store.state),
         onclick: () => void store.startFlash(),
       }, 'Flash image'),

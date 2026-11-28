@@ -13,8 +13,8 @@ export const SourceSelector = {
     const disabled = !canFlash(store.state);
     const { source } = store.state;
 
-    return m('.panel', [
-      m('.panel__title', '1 · Image source'),
+    return m('.card', [
+      m('.card-head', [m('h2', '1 · Image source')]),
       m('.source', [
         m('.source__row', [
           m('.source__file', [
@@ -23,8 +23,7 @@ export const SourceSelector = {
               ? m('code.source__path', source)
               : m('code.source__path', source ?? '—'),
           ]),
-          m('button.button.button--primary', {
-            class: store.state.busy ? 'is-busy' : '',
+          m('button.button.button--secondary', {
             disabled: disabled || store.state.busy,
             onclick: () => void store.selectLocalImage(),
           }, store.state.busy ? 'Opening…' : 'Choose file…'),

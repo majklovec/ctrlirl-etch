@@ -1,24 +1,25 @@
-import m from 'mithril';
-import './styles.css';
-import { store } from './store';
-import { SourceSelector } from './components/SourceSelector';
-import { DriveList } from './components/DriveList';
-import { FlashProgress } from './components/FlashProgress';
+import m from "mithril";
+import "./styles.css";
+import { DriveList } from "./components/DriveList";
+import { FlashProgress } from "./components/FlashProgress";
+import { SourceSelector } from "./components/SourceSelector";
+import { store } from "./store";
+import logo from "../../logo-ctrlirl.png";
 
 const App = {
-  view(): m.Vnode {
-    return m('div.app', [
-      m('header.app__header', [
-        m('h1', 'CtrlIRL Etch'),
-        m('span.app__tagline', 'flash .img / .iso / .zip / .gz / .xz from disk or URL to a removable drive'),
-      ]),
-      m('main.app__body', [
-        m(SourceSelector),
-        m(DriveList),
-        m(FlashProgress),
-      ]),
-    ]);
-  },
+    view(): m.Vnode {
+        return m("div.app", [
+            m("header.app__header", [
+                m("img.app__logo", { src: logo, alt: "CtrlIRL" }),
+                m("h1", "CtrlIRL Etch"),
+            ]),
+            m("main.app__body", [
+                m(SourceSelector),
+                m(DriveList),
+                m(FlashProgress),
+            ]),
+        ]);
+    },
 };
 
 // Boot the store (wires IPC telemetry + initial drive scan) and mount.
