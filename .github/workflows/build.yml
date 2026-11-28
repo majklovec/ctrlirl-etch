@@ -16,22 +16,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        - os: ubuntu-latest
-          flags: --linux --x64
-          artifact-name: linux
-        - os: windows-latest
-          flags: --win --x64
-          artifact-name: windows
-        - os: macos-latest
-          # Apple Silicon runner; native modules are only rebuilt for the
-          # runner's own arch by `postinstall`, so each arch is its own job
-          # (the x64 job rebuilds its deps with `--arch=x64`).
-          flags: --mac --arm64
-          artifact-name: macos-arm64
-        - os: macos-latest
-          flags: --mac --x64
-          arch: x64
-          artifact-name: macos-x64
+        include:
+          - os: ubuntu-latest
+            flags: --linux --x64
+            artifact-name: linux
+          - os: windows-latest
+            flags: --win --x64
+            artifact-name: windows
+          - os: macos-latest
+            # Apple Silicon runner; native modules are only rebuilt for the
+            # runner's own arch by `postinstall`, so each arch is its own job
+            # (the x64 job rebuilds its deps with `--arch=x64`).
+            flags: --mac --arm64
+            artifact-name: macos-arm64
+          - os: macos-latest
+            flags: --mac --x64
+            arch: x64
+            artifact-name: macos-x64
 
     runs-on: ${{ matrix.os }}
 
