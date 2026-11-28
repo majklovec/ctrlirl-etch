@@ -43,8 +43,18 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
+
+      - name: Install Linux build dependencies
+        # The `usb` module (pulled in by etcher-sdk) bundles libusb and compiles
+        # it from source, which needs the udev headers (`libudev.h`) to build
+        # `linux_udev.c`. The stock ubuntu runner doesn't ship them, so install
+        # them before `npm ci` (which triggers the native rebuild via postinstall).
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libudev-dev
 
       - name: Install dependencies
         # Runs `postinstall` = `electron-builder install-app-deps`, which
