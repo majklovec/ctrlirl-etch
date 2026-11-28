@@ -1,0 +1,35 @@
+{
+  "appId": "dev.ctrlirl.etch",
+  "productName": "CtrlIRL Etch",
+  "artifactName": "${name}-${version}-${os}-${arch}.${ext}",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "package.json"
+  ],
+  "asarUnpack": [
+    "**/node_modules/drivelist/**/*",
+    "**/node_modules/mountutils/**/*",
+    "**/node_modules/etcher-sdk/**/*",
+    "dist/worker/**/*"
+  ],
+  "linux": {
+    "target": [
+      "AppImage",
+      "deb"
+    ],
+    "category": "Utility",
+    "syncDesktopName": true
+  },
+  "mac": {
+    "category": "public.app-category.utilities",
+    "extendInfo": {
+      "NSRemovableVolumesUsageDescription": "CtrlIRL Etch needs access to removable drives to flash operating system images onto them."
+    }
+  },
+  "win": {
+    "target": "nsis"
+  }
+}

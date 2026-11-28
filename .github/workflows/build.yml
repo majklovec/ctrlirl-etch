@@ -1,0 +1,78 @@
+# Builds every platform installer on a matching host OS. This is required because
+# etcher-sdk pulls native modules (drivelist, file-disk, mountutils) that are
+# compiled from source for the *build* machine, and macOS DMG packaging needs
+# Apple's `hdiutil`. One Linux runner cannot cross-compile Windows/macOS, so the
+# matrix runs each platform on its own runner and uploads the resulting artifacts.
+name: build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        - os: ubuntu-latest
+          flags: --linux --x64
+          artifact-name: linux
+        - os: windows-latest
+          flags: --win --x64
+          artifact-name: windows
+        - os: macos-latest
+          # Apple Silicon runner; native modules are only rebuilt for the
+          # runner's own arch by `postinstall`, so each arch is its own job
+          # (the x64 job rebuilds its deps with `--arch=x64`).
+          flags: --mac --arm64
+          artifact-name: macos-arm64
+        - os: macos-latest
+          flags: --mac --x64
+          arch: x64
+          artifact-name: macos-x64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        # Runs `postinstall` = `electron-builder install-app-deps`, which
+        # rebuilds the native modules for this runner's platform/arch.
+        run: npm ci
+
+      - name: Rebuild native modules for target arch
+        # `postinstall` already rebuilt for the runner's own arch; on the
+        # Apple Silicon runner, rebuild for x64 so the bundle contains
+        # matching native binaries.
+        if: matrix.arch
+        run: npx electron-builder install-app-deps --arch ${{ matrix.arch }}
+
+      - name: Build app bundles
+        run: npm run build
+
+      - name: Package installers
+        run: npx electron-builder ${{ matrix.flags }}
+        shell: bash
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact-name }}
+          if-no-files-found: warn
+          path: |
+            release/*.deb
+            release/*.AppImage
+            release/*.exe
+            release/*.dmg
+            release/*.zip

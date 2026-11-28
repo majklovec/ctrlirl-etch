@@ -1,0 +1,37 @@
+node_modules
+srtla_send
+belacoder
+ceracoder
+armbian/armbian-build
+armbian/output
+armbian/userpatches/config-example.conf
+pipeline/majklovec
+
+# Local environment variables (secrets)
+.env
+.env.local
+.env.production
+
+# Generated manifests and embedded assets.
+generated/
+dist/*
+# The plain-UDP↔TUN pump binary (built by build.sh, deployed by hand — not committed).
+database.sqlite
+config/
+
+# Headless-DOM test bundles (normally removed by test teardown)
+.tmp-chat-overlay-reload-*.js
+assets/*
+# the seed overlay templates live in the storage dir but are part of the app
+!assets/overlay_templates/
+
+.tmp*.js
+# librespeed-cli binary (resolved via LIBRESPEED_CLI_PATH / PATH / auto-download)
+librespeed-cli
+relay.json.bak-e2e
+
+.vagrant
+.playwright-mcp
+
+dist/
+release/
