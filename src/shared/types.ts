@@ -57,6 +57,7 @@ export interface FlashResult {
 export interface ElectronAPI {
   selectLocalImage(): Promise<string | null>;
   getDrives(): Promise<DriveInfo[]>;
+  onDrivesChanged(cb: (drives: DriveInfo[]) => void): void;
   startFlash(payload: FlashStartPayload): Promise<void>;
   cancelFlash(): void;
   onFlashProgress(cb: (progress: FlashProgressState) => void): void;

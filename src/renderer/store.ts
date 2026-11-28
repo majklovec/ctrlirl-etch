@@ -38,6 +38,7 @@ class Store {
 
   private api: ElectronAPI | null = null;
   private initialised = false;
+  private drivesPoll: ReturnType<typeof setInterval> | null = null;
 
   /**
    * Wire the store to the exposed ElectronAPI, subscribe to worker telemetry,
@@ -65,6 +66,17 @@ class Store {
       void this.refreshDrives();
     });
 
+    // Main pushes the drive list the instant one attaches/detaches, so the
+    // UI reacts without waiting for the next poll.
+    this.api.onDrivesChanged((drives) => {
+      this.applyDrives(drives);
+    });
+    // Safety net: poll periodically in case an attach/detach event is dropped
+    // on some platforms (the adapter's scan loop is asynchronous).
+    this.drivesPoll = setInterval(() => {
+      void this.refreshDrives();
+    }, 2500);
+
     void this.refreshDrives();
   }
 
@@ -82,15 +94,19 @@ class Store {
     if (!this.api) return;
     try {
       const drives = await this.api.getDrives();
-      // Preserve selection if the drive is still present.
-      if (this.state.selectedDrive && !drives.some((d) => d.device === this.state.selectedDrive)) {
-        this.state.selectedDrive = null;
-      }
-      this.state.drives = drives;
-      this.redraw();
+      this.applyDrives(drives);
     } catch (error) {
       console.error('Failed to refresh drives', error);
     }
+  }
+
+  /** Adopt a new drive list, clearing the selection if its drive vanished. */
+  private applyDrives(drives: DriveInfo[]): void {
+    if (this.state.selectedDrive && !drives.some((d) => d.device === this.state.selectedDrive)) {
+      this.state.selectedDrive = null;
+    }
+    this.state.drives = drives;
+    this.redraw();
   }
 
   async selectLocalImage(): Promise<void> {

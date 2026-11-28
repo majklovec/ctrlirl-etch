@@ -46,8 +46,8 @@ function createWindow(): void {
 app.whenReady().then(() => {
   registerIpc();
   // Create the window first so the UI is available even while the (potentially
-  // slow/blocking on some hosts) drive scan is warming up. The renderer polls
-  // getDrives() and picks up drives as they attach.
+  // slow/blocking on some hosts) drive scan is warming up. The renderer both
+  // polls getDrives() and receives a push event the moment a drive attaches.
   createWindow();
   try {
     driveScanner.start();

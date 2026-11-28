@@ -4,6 +4,7 @@
 export const Ipc = {
   SelectLocalImage: 'etch:select-local-image',
   GetDrives: 'etch:get-drives',
+  DrivesChanged: 'etch:drives-changed',
   StartFlash: 'etch:start-flash',
   CancelFlash: 'etch:cancel-flash',
   FlashProgress: 'etch:flash-progress',

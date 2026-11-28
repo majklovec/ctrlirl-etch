@@ -19,6 +19,7 @@ const adapterOptions = {
 class DriveScanner {
   private adapter?: ScannerAdapter;
   private drives = new Map<string, DriveInfo>();
+  private listeners = new Set<() => void>();
 
   /** Start (idempotent) the underlying adapter scan loop. */
   start(): void {
@@ -28,11 +29,13 @@ class DriveScanner {
     const adapter = new scanner.adapters.BlockDeviceAdapter(adapterOptions);
     adapter.on('attach', (drive: sourceDestination.BlockDevice) => {
       this.drives.set(drive.device, this.toInfo(drive));
+      this.emitChange();
     });
     adapter.on('detach', (drive: sourceDestination.BlockDevice | { raw: string | null; device: string | null }) => {
       const key = drive?.device ?? drive?.raw;
-      if (typeof key === 'string') {
-        this.drives.delete(key);
+      // Only notify when a known drive was actually removed.
+      if (typeof key === 'string' && this.drives.delete(key)) {
+        this.emitChange();
       }
     });
     adapter.on('error', (error: unknown) => {
@@ -47,6 +50,25 @@ class DriveScanner {
     this.adapter?.stop();
     this.adapter = undefined;
     this.drives.clear();
+    this.listeners.clear();
+  }
+
+  /**
+   * Register a callback fired after any attach/detach. Returns an unsubscribe
+   * function. Main uses this to push a `drives-changed` event to the renderer
+   * so the UI updates the moment a drive is plugged in or out.
+   */
+  onDrivesChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private emitChange(): void {
+    for (const listener of this.listeners) {
+      listener();
+    }
   }
 
   /** Snapshot of the currently known, non-system drives. */

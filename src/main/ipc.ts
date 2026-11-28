@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain } from 'electron';
+import { BrowserWindow, app, dialog, ipcMain } from 'electron';
 import type { FlashStartPayload } from '../shared/types';
 import { Ipc } from '../shared/ipc';
 import { driveScanner } from './scanner';
@@ -43,6 +43,15 @@ export function registerIpc(): void {
   });
 
   ipcMain.handle(Ipc.GetDrives, () => driveScanner.getDrives());
+
+  // Push the current drive list to every window as soon as a drive is plugged
+  // in or pulled out, so the UI doesn't have to wait for its next poll.
+  driveScanner.onDrivesChange(() => {
+    const drives = driveScanner.getDrives();
+    for (const window of BrowserWindow.getAllWindows()) {
+      window.webContents.send(Ipc.DrivesChanged, drives);
+    }
+  });
 
   ipcMain.handle(Ipc.StartFlash, async (event, payload: unknown) => {
     validatePayload(payload);
