@@ -453,6 +453,7 @@ body {
 }
 
 .release-image.is-selected {
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
