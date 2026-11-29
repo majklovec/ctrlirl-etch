@@ -2,7 +2,7 @@ import m from "mithril";
 import "./styles.css";
 import { DriveList } from "./components/DriveList";
 import { FlashProgress } from "./components/FlashProgress";
-import { SourceSelector } from "./components/SourceSelector";
+import { ArmbianReleases } from "./components/ArmbianReleases";
 import { store } from "./store";
 import logo from "../../logo-ctrlirl.png";
 
@@ -14,7 +14,7 @@ const App = {
                 m("h1", "CtrlIRL Etch"),
             ]),
             m("main.app__body", [
-                m(SourceSelector),
+                m(ArmbianReleases),
                 m(DriveList),
                 m(FlashProgress),
             ]),

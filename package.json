@@ -14,25 +14,26 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
+    "@vscode/sudo-prompt": "^9.3.2",
     "etcher-sdk": "^10.3.1",
-    "mithril": "^2.3.8",
-    "@vscode/sudo-prompt": "^9.3.2"
+    "mithril": "^2.3.8"
   },
   "devDependencies": {
+    "@types/mithril": "^2.2.0",
+    "@types/node": "^22.0.0",
+    "concurrently": "^9.0.0",
     "electron": "^45.0.0",
     "electron-builder": "^26.0.0",
     "esbuild": "^0.24.0",
-    "vite": "^5.4.0",
+    "patch-package": "^8.0.1",
     "typescript": "^5.6.0",
-    "concurrently": "^9.0.0",
-    "wait-on": "^8.0.0",
-    "@types/node": "^22.0.0",
-    "@types/mithril": "^2.2.0"
+    "vite": "^5.4.0",
+    "wait-on": "^8.0.0"
   },
   "license": "MIT",
   "private": true,
   "scripts": {
-    "postinstall": "electron-builder install-app-deps",
+    "postinstall": "patch-package && electron-builder install-app-deps",
     "build": "node scripts/build.mjs && vite build",
     "build:watch": "node scripts/build.mjs --watch",
     "dev:renderer": "vite",

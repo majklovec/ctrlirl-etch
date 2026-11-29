@@ -10,6 +10,9 @@
 // CLI:  --listenPort <port> --source <pathOrUrl> --target <device>
 
 import net from 'node:net';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   multiWrite,
   sourceDestination,
@@ -67,6 +70,126 @@ async function buildSource(source: string): Promise<sourceDestination.SourceDest
   }
 }
 
+// Temp files we create (remote image downloads). Cleaned up on any outcome so
+// we never leave several GB in the user's temp dir.
+let tempFiles: string[] = [];
+function registerTempFile(file: string): void {
+  tempFiles.push(file);
+}
+function cleanupTempFiles(): void {
+  for (const f of tempFiles) {
+    fs.promises.unlink(f).catch(() => {
+      /* best effort */
+    });
+  }
+  tempFiles = [];
+}
+
+/**
+ * Download a remote image to a local temp file, streaming to disk and emitting
+ * `download` progress. Flipping to a local file for the rest of the pipeline is
+ * what unlocks the SDK's `decompressFirst` path (which is skipped for URL
+ * sources — their metadata name keeps the `.xz` extension, so
+ * `isWorthDecompressing` fails) and avoids the in-stream decompress→device
+ * backpressure deadlock. Returns the local path to flash.
+ */
+async function downloadSource(url: string): Promise<string> {
+  const ext = url.split('?')[0].split('#')[0];
+  const dot = ext.lastIndexOf('.');
+  const suffix = dot >= 0 ? ext.slice(dot).toLowerCase() : '';
+
+  const http = new sourceDestination.Http({ url });
+  await http.open();
+  const meta = await http.getMetadata?.();
+  const total: number | undefined = meta && typeof meta.size === 'number' ? meta.size : undefined;
+
+  // The SDK only takes its proven `decompressFirst` path (decompress to disk,
+  // then flash) when the source metadata name ends in a `.img`-family
+  // extension. A compressed source reports the filename *with the compression
+  // extension stripped* (e.g. `foo.img.xz` -> `foo.img`), so the temp file must
+  // be named `...img.xz` (not just `....xz`) to reach that path reliably.
+  const compressed = new Set(['.xz', '.gz', '.bz2', '.zip']).has(suffix);
+  const tmpName = compressed ? `ctrlirl-etch-dl.img${suffix}` : `ctrlirl-etch-dl${suffix || '.img'}`;
+  const tmpPath = path.join(os.tmpdir(), tmpName);
+  registerTempFile(tmpPath);
+
+  const readStream = await http.createReadStream({ emitProgress: false });
+  const writeStream = fs.createWriteStream(tmpPath);
+
+  let position = 0;
+  let lastEmit = 0;
+  const startedAt = Date.now();
+  // 1-second windowed speed for a smooth, non-jittery download speed.
+  let winPos = 0;
+  let winAt = startedAt;
+  let lastSpeed = 0;
+  const emit = (now: number, final: boolean): void => {
+    if (!final && now - lastEmit < 50) return;
+    lastEmit = now;
+
+    const elapsedSec = (now - startedAt) / 1000;
+    const averageSpeed = elapsedSec > 0 ? position / elapsedSec : 0;
+    const winSec = (now - winAt) / 1000;
+    if (winSec >= 1) {
+      lastSpeed = (position - winPos) / winSec;
+      winPos = position;
+      winAt = now;
+    } else if (position > winPos) {
+      lastSpeed = (position - winPos) / Math.max(winSec, 0.2);
+    }
+    const speed = final ? averageSpeed : winSec >= 1 ? lastSpeed : averageSpeed;
+    const eta = total && speed > 0 ? (total - position) / speed : null;
+
+    socketSend({
+      event: 'progress',
+      data: {
+        stage: 'download',
+        percentage: total ? Math.min(100, (position / total) * 100) : null,
+        position,
+        size: total ?? null,
+        speed,
+        averageSpeed,
+        eta,
+      },
+    });
+  };
+
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const onErr = (err: NodeJS.ErrnoException): void => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+    readStream.on('data', (chunk: Buffer) => {
+      position += chunk.length;
+      emit(Date.now(), false);
+    });
+    readStream.on('error', onErr);
+    writeStream.on('error', onErr);
+    writeStream.on('close', () => {
+      if (settled) return;
+      settled = true;
+      emit(Date.now(), true);
+      resolve();
+    });
+    readStream.on('end', () => writeStream.end());
+    readStream.pipe(writeStream);
+    if (cancelRequested) {
+      (readStream as unknown as { destroy: () => void }).destroy();
+      writeStream.destroy();
+      onErr(new Error('Cancelled by user'));
+    }
+  });
+
+  try {
+    void http.close();
+  } catch {
+    /* ignore */
+  }
+  return tmpPath;
+}
+
 /** Find the target drivelist `Drive` (matched by device or raw path) and wrap
  *  it in a writable BlockDevice. */
 async function buildDestination(target: string): Promise<sourceDestination.BlockDevice> {
@@ -77,19 +200,21 @@ async function buildDestination(target: string): Promise<sourceDestination.Block
   if (!drive) {
     throw new Error(`Target device "${target}" was not found. It may have been removed.`);
   }
-  // write: open O_RDWR; direct:false for the widest device compatibility;
-  // unmountOnSuccess: remount/sync the disk once the flash completes.
+  // write: open O_RDWR; direct:true → O_DIRECT so writes go straight to the
+  // device instead of stalling in the OS write-cache (avoids the buffered
+  // ~1GB burst that freezes progress); unmountOnSuccess: sync/remount on done.
   return new sourceDestination.BlockDevice({
     drive,
     write: true,
-    direct: false,
+    direct: true,
     unmountOnSuccess: true,
   });
 }
 
-function mapStage(type: multiWrite.WriteStep): 'flashing' | 'verifying' | null {
+function mapStage(type: multiWrite.WriteStep): 'decompressing' | 'flashing' | 'verifying' | null {
   switch (type) {
     case 'decompressing':
+      return 'decompressing';
     case 'flashing':
       return 'flashing';
     case 'verifying':
@@ -105,6 +230,7 @@ async function runFlash({ source, target }: { source: string; target: string }):
   // Registered *before* the (potentially slow) drive scan so a cancel fired
   // during source/destination setup is still observed.
   const refs: { source?: sourceDestination.SourceDestination; destination?: sourceDestination.BlockDevice } = {};
+  let tempDownload: string | null = null;
   setCurrentTeardown(() => {
     cancelRequested = true;
     try {
@@ -117,9 +243,34 @@ async function runFlash({ source, target }: { source: string; target: string }):
     } catch {
       /* ignore */
     }
+    // A cancel during the download phase must not leave a multi-GB temp file.
+    if (tempDownload) {
+      fs.promises.unlink(tempDownload).catch(() => {
+        /* ignore */
+      });
+      tempDownload = null;
+    }
   });
 
-  const sourceDest = await buildSource(source);
+  // Remote sources: download to a local temp file (emitting `download`
+  // progress) so the flash runs from disk. This is what makes the SDK's
+  // `decompressFirst` path apply to URL sources — see downloadSource().
+  let effectiveSource = source;
+  if (isHttp(source)) {
+    if (cancelRequested) {
+      return { success: false, error: 'Cancelled by user' };
+    }
+    try {
+      tempDownload = await downloadSource(source);
+    } catch (error: unknown) {
+      cleanupTempFiles();
+      const message = error instanceof Error ? error.message : String(error);
+      return { success: false, error: `Download failed: ${message}` };
+    }
+    effectiveSource = tempDownload;
+  }
+
+  const sourceDest = await buildSource(effectiveSource);
   refs.source = sourceDest;
   const destination = await buildDestination(target);
   refs.destination = destination;
@@ -155,12 +306,22 @@ async function runFlash({ source, target }: { source: string; target: string }):
       source: sourceDest,
       destinations: [destination],
       verify: true,
+      // Decoupling the decompressor from the block-device write stream: the
+      // in-stream "decompress -> device" pipeline deadlocks (a lost `drain`
+      // under backpressure) on slow/lossy USB mass-storage media. Decompressing
+      // to a temp file first means the flash stage streams from a local file
+      // (BlockReadStream -> BlockWriteStream), which has well-behaved
+      // backpressure. The SDK falls back to the in-stream path automatically
+      // when there isn't enough free disk space to hold the decompressed image.
+      decompressFirst: true,
       onFail,
       onProgress,
     });
     failures = result.failures;
   } finally {
     setCurrentTeardown(null);
+    // Remove the downloaded temp image (if any) on every outcome.
+    cleanupTempFiles();
   }
 
   if (cancelRequested) {
@@ -197,6 +358,62 @@ function socketSend(payload: Record<string, unknown>): void {
   if (socket && socket.readyState === 'open') {
     socket.write(JSON.stringify(payload) + '\n');
   }
+}
+
+// ---------------------------------------------------------------------------
+// Crash diagnostics.
+// The worker runs fully detached: its stderr never reaches the main process.
+// Before this guard, any process-killing failure (an unhandled promise
+// rejection — the default in Node 15+ — or a native crash via SIGSEGV etc.)
+// left the main process with a silent dead socket, surfaced to the user only
+// as "The flash worker exited unexpectedly". These handlers forward the real
+// failure as a `complete` frame before the process exits.
+// ---------------------------------------------------------------------------
+let capturedStderr = '';
+process.stderr.on('data', (chunk: string | Buffer) => {
+  capturedStderr = (capturedStderr + chunk.toString('utf8')).slice(-8192);
+});
+
+function stderrTail(): string {
+  return capturedStderr.trim().slice(-4096);
+}
+
+/**
+ * Send a final `complete` frame and only exit once the kernel has accepted
+ * the bytes (write callback). A plain buffered write + immediate
+ * exit/re-raise can drop the frame, which is exactly the silent-death mode
+ * this guard exists to prevent. The 1s cap stops a dead socket from holding
+ * a fatal crash hostage.
+ */
+function reportAndExit(errorText: string, fatalSignal?: NodeJS.Signals): void {
+  const frame = JSON.stringify({ event: 'complete', data: { success: false, error: errorText } }) + '\n';
+  const die = () => (fatalSignal ? process.kill(process.pid, fatalSignal) : process.exit(1));
+  if (socket && socket.readyState === 'open') {
+    const timer = setTimeout(die, 1000);
+    socket.write(frame, () => {
+      clearTimeout(timer);
+      die();
+    });
+  } else {
+    die();
+  }
+}
+
+process.on('uncaughtException', (error: Error) => {
+  reportAndExit(`${error.stack || error.message}\n${stderrTail()}`);
+});
+
+process.on('unhandledRejection', (reason: unknown) => {
+  const message = reason instanceof Error ? reason.stack || reason.message : String(reason);
+  reportAndExit(`${message}\n${stderrTail()}`);
+});
+
+for (const signal of ['SIGSEGV', 'SIGABRT', 'SIGBUS', 'SIGILL'] as const) {
+  process.on(signal, () => {
+    // Best-effort frame (the process state is corrupted); once it is on the
+    // wire, hand the fatal signal back to the kernel's default handler.
+    reportAndExit(`Worker terminated by ${signal}\n${stderrTail()}`, signal);
+  });
 }
 
 function connectAndRun(): void {

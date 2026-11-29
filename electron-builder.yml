@@ -10,9 +10,7 @@
     "package.json"
   ],
   "asarUnpack": [
-    "**/node_modules/drivelist/**/*",
-    "**/node_modules/mountutils/**/*",
-    "**/node_modules/etcher-sdk/**/*",
+    "**/node_modules/**/*",
     "dist/worker/**/*"
   ],
   "linux": {

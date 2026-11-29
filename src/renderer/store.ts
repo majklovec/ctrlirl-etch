@@ -1,12 +1,28 @@
 import m from 'mithril';
 import type {
+  ArmbianImage,
+  ArmbianRelease,
   DriveInfo,
   FlashProgressState,
   FlashResult,
+  FlashStage,
   ElectronAPI,
 } from '../shared/types';
 
 type Status = 'idle' | 'flashing' | 'verifying' | 'done' | 'error';
+
+/** A flash stage in the order it was observed, with its own progress (0–100). */
+export interface StageProgress {
+  stage: FlashStage;
+  pct: number;
+}
+
+/** Where the renderer fetches the Armbian release list from. */
+const ARMBIAN_REPO = 'majklovec/ctrlirl-armbian';
+const ARMBIAN_RELEASES_URL = `https://api.github.com/repos/${ARMBIAN_REPO}/releases?per_page=30`;
+
+/** Asset extensions that are flashable compressed disk images. */
+const FLASHABLE_IMAGE_RE = /\.img\.(xz|gz|bz2|zip)$/i;
 
 export interface AppState {
   status: Status;
@@ -14,9 +30,17 @@ export interface AppState {
   drives: DriveInfo[];
   selectedDrive: string | null;
   progress: FlashProgressState | null;
+  /** Stages in the order observed, each with its own 0–100 progress. */
+  stages: StageProgress[];
   result: FlashResult | null;
   /** True while a modal dialog / IPC start call is in flight. */
   busy: boolean;
+  /** True while the Armbian release list is being fetched. */
+  armbianLoading: boolean;
+  /** Armbian releases, newest first, or null when nothing has loaded yet. */
+  armbianReleases: ArmbianRelease[] | null;
+  /** Error message if the Armbian release fetch failed. */
+  armbianError: string | null;
 }
 
 export const canFlash = (state: AppState): boolean =>
@@ -32,8 +56,12 @@ class Store {
     drives: [],
     selectedDrive: null,
     progress: null,
+    stages: [],
     result: null,
     busy: false,
+    armbianLoading: false,
+    armbianReleases: null,
+    armbianError: null,
   };
 
   private api: ElectronAPI | null = null;
@@ -56,12 +84,14 @@ class Store {
     this.api.onFlashProgress((progress) => {
       this.state.progress = progress;
       this.state.status = progress.stage === 'verifying' ? 'verifying' : 'flashing';
+      this.trackStage(progress);
       this.redraw();
     });
     this.api.onFlashComplete((result) => {
       this.state.result = result;
       this.state.status = result.success ? 'done' : 'error';
       this.state.progress = null;
+      this.state.stages = [];
       this.redraw();
       void this.refreshDrives();
     });
@@ -136,6 +166,39 @@ class Store {
     this.redraw();
   }
 
+  /**
+   * Fetch the Armbian release list from the public GitHub API. Safe to call
+   * again to refresh; a call while a request is in flight is ignored.
+   */
+  async loadArmbianReleases(): Promise<void> {
+    if (this.state.armbianLoading) return;
+    this.state.armbianLoading = true;
+    this.state.armbianError = null;
+    this.redraw();
+    try {
+      const res = await fetch(ARMBIAN_RELEASES_URL, {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (!res.ok) {
+        throw new Error(`GitHub API responded ${res.status} ${res.statusText}`.trim());
+      }
+      const raw: unknown = await res.json();
+      this.state.armbianReleases = parseArmbianReleases(raw);
+    } catch (error) {
+      // Keep any previously loaded list so a transient refresh failure is
+      // non-destructive; only surface the error if we have nothing to show.
+      this.state.armbianError = error instanceof Error ? error.message : String(error);
+    } finally {
+      this.state.armbianLoading = false;
+      this.redraw();
+    }
+  }
+
+  /** Set the flash source to the chosen Armbian image's download URL. */
+  selectArmbianImage(image: ArmbianImage): void {
+    this.setUrlSource(image.url);
+  }
+
   selectDrive(device: string): void {
     if (this.active) return;
     this.state.selectedDrive = this.state.selectedDrive === device ? null : device;
@@ -156,6 +219,7 @@ class Store {
       averageSpeed: 0,
       eta: null,
     };
+    this.state.stages = [];
     this.state.result = null;
     this.redraw();
     try {
@@ -168,6 +232,20 @@ class Store {
     }
   }
 
+  /** Record per-stage progress so the UI can show each phase with its own bar. */
+  private trackStage(progress: FlashProgressState): void {
+    const pct = progress.percentage ?? 0;
+    const stages = this.state.stages;
+    const last = stages[stages.length - 1];
+    if (last && last.stage === progress.stage) {
+      last.pct = pct;
+      return;
+    }
+    // A new stage began: the previous one is finished.
+    if (last) last.pct = 100;
+    stages.push({ stage: progress.stage, pct });
+  }
+
   cancelFlash(): void {
     if (!this.api || !this.active) return;
     this.api.cancelFlash();
@@ -177,6 +255,7 @@ class Store {
     this.state.status = 'idle';
     this.state.result = null;
     this.state.progress = null;
+    this.state.stages = [];
     this.redraw();
   }
 }
@@ -212,4 +291,56 @@ export function formatEta(seconds: number | null | undefined): string {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return m > 0 ? `${m}m ${s.toString().padStart(2, '0')}s` : `${s}s`;
+}
+
+/**
+ * Turn the raw GitHub releases payload into the compact `ArmbianRelease[]`
+ * shape the UI consumes. Drops releases with no flashable image and keeps only
+ * disc images (filters out `.sha` checksums and anything else).
+ */
+export function parseArmbianReleases(raw: unknown): ArmbianRelease[] {
+  if (!Array.isArray(raw)) return [];
+  const releases: ArmbianRelease[] = [];
+
+  for (const entry of raw) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const rel = entry as Record<string, unknown>;
+    const tag = typeof rel.tag_name === 'string' ? rel.tag_name : '';
+    if (!tag) continue;
+
+    const assets = Array.isArray(rel.assets) ? (rel.assets as Array<Record<string, unknown>>) : [];
+    const images: ArmbianImage[] = [];
+    for (const asset of assets) {
+      const name = typeof asset.name === 'string' ? asset.name : '';
+      const url = typeof asset.browser_download_url === 'string' ? asset.browser_download_url : '';
+      const size = typeof asset.size === 'number' ? asset.size : 0;
+      if (!name || !url || !FLASHABLE_IMAGE_RE.test(name)) continue;
+      const isEmmc = /emmc/i.test(name);
+      images.push({
+        label: isEmmc ? 'eMMC' : 'SD card',
+        name,
+        size,
+        url,
+      });
+    }
+    if (images.length === 0) continue;
+
+    releases.push({
+      tag,
+      name: typeof rel.name === 'string' ? rel.name : tag,
+      publishedAt: typeof rel.published_at === 'string' ? rel.published_at : '',
+      prerelease: rel.prerelease === true,
+      images,
+    });
+  }
+
+  return releases;
+}
+
+/** Format an ISO timestamp as a compact local date, e.g. "28 Nov 2026". */
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
 }

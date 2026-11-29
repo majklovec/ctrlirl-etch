@@ -393,6 +393,156 @@ body {
   color: var(--muted);
 }
 
+/* Armbian releases */
+.release-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.release {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card-subtle);
+  padding: 0.7rem 0.85rem;
+}
+
+.release__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.release__tag {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.release__date {
+  margin-left: auto;
+  font-size: 0.78rem;
+}
+
+.release-images {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.release-image {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card-subtle);
+  cursor: pointer;
+  transition:
+    border-color var(--t),
+    background var(--t),
+    box-shadow var(--t);
+}
+
+.release-image:hover {
+  border-color: var(--border-strong);
+}
+
+.release-image.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Release image radios: same accent ring as the drive list. */
+.release-image input[type="radio"] {
+  appearance: none;
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: border-color var(--t), background var(--t);
+}
+
+.release-image input[type="radio"]::before {
+  content: "";
+  display: block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--on-accent);
+  transform: scale(0);
+  transition: transform var(--t);
+}
+
+.release-image.is-selected input[type="radio"],
+.release-image input[type="radio"]:checked {
+  border-color: var(--accent);
+}
+
+.release-image.is-selected input[type="radio"]::before,
+.release-image input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+
+.release-image input[type="radio"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.release-image__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.release-image__title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.release-image__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.release-image__name {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.release-refreshing {
+  margin: 0.6rem 0 0;
+  text-align: right;
+}
+
+/* Inline "Try again" action for the empty/error states. */
+.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.link:hover {
+  color: var(--accent-hover);
+}
+
 /* Badges — pill labels; tinted variants carry their shade in --tint. */
 .badge {
   display: inline-block;
@@ -434,6 +584,57 @@ body {
   width: 0%;
   background: linear-gradient(90deg, var(--accent), var(--accent-hover));
   transition: width 0.2s ease;
+}
+
+/* Flash phase stepper (downloading → decompressing → writing → verifying) */
+.stages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+.stage {
+  display: grid;
+  grid-template-columns: 9rem 1fr 2.5rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+.stage__name {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.stage--active .stage__name {
+  color: var(--text, inherit);
+  font-weight: 600;
+}
+.stage__track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--card-subtle);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.stage__fill {
+  height: 100%;
+  width: 0%;
+  background: var(--card-subtle);
+  transition: width 0.2s ease;
+}
+.stage--active .stage__fill {
+  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+}
+.stage--done .stage__fill {
+  background: var(--accent);
+  opacity: 0.55;
+}
+.stage__pct {
+  font-size: 0.75rem;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.stage--done .stage__pct {
+  color: var(--accent);
 }
 
 .progress__stats {

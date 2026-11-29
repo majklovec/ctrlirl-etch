@@ -1,0 +1,28 @@
+diff --git a/node_modules/@ronomon/direct-io/binding.c b/node_modules/@ronomon/direct-io/binding.c
+index 8aec69d..8117bc1 100644
+--- a/node_modules/@ronomon/direct-io/binding.c
++++ b/node_modules/@ronomon/direct-io/binding.c
+@@ -591,8 +591,21 @@ static napi_value get_aligned_buffer(napi_env env, napi_callback_info info) {
+   // Check that pointer is aligned as we expect:
+   assert(((uintptr_t)(const void *)(ptr) & (alignment - 1)) == 0);
+   memset(ptr, 0, size);
+-  napi_value buffer;
+-  OK(napi_create_external_buffer(env, size, ptr, free_aligned, NULL, &buffer));
++  napi_value buffer = NULL;
++  napi_status status =
++      napi_create_external_buffer(env, size, ptr, free_aligned, NULL, &buffer);
++  if (status == napi_ok) {
++    return buffer;
++  }
++  // Fallback: some Node runtimes (e.g. Electron 45 / Node 24) reject
++  // napi_create_external_buffer. Fall back to a plain heap buffer.
++  // Alignment is not required for buffered (non-O_DIRECT) I/O.
++  void *heap_ptr = NULL;
++  if (napi_create_buffer(env, size, &heap_ptr, &buffer) != napi_ok) {
++    free(ptr);
++    THROW(env, "failed to create buffer");
++  }
++  free(ptr);
+   return buffer;
+ }
+ 

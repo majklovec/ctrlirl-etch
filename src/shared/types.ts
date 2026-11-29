@@ -20,7 +20,7 @@ export interface DriveInfo {
   busType: string;
 }
 
-export type FlashStage = 'flashing' | 'verifying';
+export type FlashStage = 'download' | 'decompressing' | 'flashing' | 'verifying';
 
 export interface FlashProgressState {
   stage: FlashStage;
@@ -48,6 +48,36 @@ export interface FlashStartPayload {
 export interface FlashResult {
   success: boolean;
   error?: string;
+}
+
+/**
+ * A single flashable image asset from an Armbian GitHub release (the SD-card
+ * or eMMC `.img.xz`). Only flashable images are surfaced — checksum files and
+ * other artefacts are filtered out.
+ */
+export interface ArmbianImage {
+  /** Storage target this image is meant for, e.g. "SD card" or "eMMC". */
+  label: string;
+  /** The asset file name, e.g. `v1.3.0-Armbian_CtrlIRL_..._minimal.img.xz`. */
+  name: string;
+  /** Asset size in bytes. */
+  size: number;
+  /** Direct (redirect-free) download URL to stream while flashing. */
+  url: string;
+}
+
+/** One Armbian OS release: its tag/date plus the images it ships. */
+export interface ArmbianRelease {
+  /** The git tag, e.g. "v1.3.0". */
+  tag: string;
+  /** Release name (usually identical to the tag). */
+  name: string;
+  /** Publish date as an ISO string. */
+  publishedAt: string;
+  /** True for pre-releases / betas. */
+  prerelease: boolean;
+  /** The flashable images bundled with this release (SD + eMMC). */
+  images: ArmbianImage[];
 }
 
 /**

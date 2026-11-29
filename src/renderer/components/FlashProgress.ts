@@ -1,10 +1,30 @@
 import m from 'mithril';
 import { store, flashActive, canFlash, formatBytes, formatSpeed, formatEta } from '../store';
+import type { FlashStage } from '../../shared/types';
 
-const stageLabel = {
-  flashing: 'Flashing…',
-  verifying: 'Verifying…',
-} as const;
+const stageLabel: Record<FlashStage, string> = {
+  download: 'Downloading',
+  decompressing: 'Decompressing',
+  flashing: 'Writing',
+  verifying: 'Verifying',
+};
+
+const clampPct = (n: number): number => Math.min(100, Math.max(0, n));
+
+/** One row in the flash phase stepper: label + its own progress bar + %/check. */
+function stageRow(stage: FlashStage, pct: number, active: boolean): m.Vnode {
+  const done = !active && pct >= 100;
+  const cls = ['stage'];
+  if (done) cls.push('stage--done');
+  if (active) cls.push('stage--active');
+  return m('.stage', { class: cls.join(' ') }, [
+    m('.stage__name', stageLabel[stage]),
+    m('.stage__track', [
+      m('.stage__fill', { style: { width: `${clampPct(pct)}%` } }),
+    ]),
+    m('.stage__pct', done ? '✓' : `${Math.round(pct)}%`),
+  ]);
+}
 
 /** Progress display + the primary Flash / Cancel / retry controls. */
 export const FlashProgress = {
@@ -13,14 +33,14 @@ export const FlashProgress = {
     const active = flashActive(store.state);
     const ready = !!source && !!selectedDrive;
 
-    // --- Active flash: progress bar + cancel -------------------------------
+    // --- Active flash: per-stage stepper + live stats + cancel --------------
     if (active && progress) {
-      const pct = progress.percentage ?? 0;
+      const rows = store.state.stages.map((s) =>
+        stageRow(s.stage, s.pct, s.stage === progress.stage),
+      );
       return m('.card.card--action', [
-        m('h2', stageLabel[progress.stage]),
-        m('.progress', [
-          m('.progress__bar', { style: { width: `${Math.min(100, Math.max(0, pct))}%` } }),
-        ]),
+        m('h2', `${stageLabel[progress.stage]}…`),
+        m('.stages', rows),
         m('.progress__stats', [
           m('.stat', [m('.stat__k', 'Written'), m('.stat__v', formatBytes(progress.position))]),
           m('.stat', [

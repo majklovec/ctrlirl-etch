@@ -18,6 +18,7 @@ export const WorkerEvents = {
   Progress: 'progress',
   Complete: 'complete',
   Log: 'log',
+  Crash: 'crash',
 } as const;
 
 // Newline-delimited JSON frames the worker emits.
