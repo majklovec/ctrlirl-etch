@@ -12,7 +12,42 @@ on:
     workflow_dispatch:
 
 jobs:
+    release:
+        # Bumps the version and publishes a tag + GitHub release for
+        # conventional commits since the last tag. Only runs on pushes to the
+        # release branches, never on pull requests.
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        runs-on: ubuntu-latest
+        outputs:
+            new_tag: ${{ steps.semver.outputs.new_tag }}
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v4
+              with:
+                  # Conventional commit analysis needs the full history, not just
+                  # the last commit.
+                  fetch-depth: 0
+                  fetch-tags: true
+
+            - name: Semantic versioning (semantic-release)
+              id: semver
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  # Analyzes conventional commits since the last tag and, when a
+                  # bump is warranted, prepends the notes to CHANGELOG.md, commits
+                  # it with the version bump, and publishes the tag + GitHub release.
+                  npx --yes semantic-release@24
+
+                  # Detect whether this push was released: semantic-release tags HEAD.
+                  git fetch --force --tags
+                  TAG="$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)"
+                  if [ -n "$TAG" ] && [ "$(git rev-parse "$TAG^{commit}")" = "$(git rev-parse HEAD)" ]; then
+                    echo "new_tag=${TAG}" >> "$GITHUB_OUTPUT"
+                  fi
+
     build:
+        needs: release
         strategy:
             fail-fast: false
             matrix:
@@ -73,7 +108,10 @@ jobs:
               run: npm run build
 
             - name: Package installers
-              run: npx electron-builder ${{ matrix.flags }}
+              # `--publish never`: electron-builder v26 implicitly publishes to
+              # GitHub Releases when it detects CI, which requires a GH_TOKEN.
+              # This workflow only builds and uploads artifacts.
+              run: npx electron-builder ${{ matrix.flags }} --publish never
               shell: bash
 
             - name: Upload artifacts
