@@ -11,6 +11,13 @@ on:
     pull_request:
     workflow_dispatch:
 
+permissions:
+    contents: read
+
+concurrency:
+    group: build-${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: false
+
 jobs:
     release:
         # Bumps the version and publishes a tag + GitHub release for
@@ -18,6 +25,10 @@ jobs:
         # release branches, never on pull requests.
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            issues: write
+            pull-requests: write
         outputs:
             new_tag: ${{ steps.semver.outputs.new_tag }}
         steps:
@@ -29,6 +40,11 @@ jobs:
                   fetch-depth: 0
                   fetch-tags: true
 
+            - name: Set up Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+
             - name: Semantic versioning (semantic-release)
               id: semver
               env:
@@ -37,7 +53,10 @@ jobs:
                   # Analyzes conventional commits since the last tag and, when a
                   # bump is warranted, prepends the notes to CHANGELOG.md, commits
                   # it with the version bump, and publishes the tag + GitHub release.
-                  npx --yes semantic-release@24
+                  npx --yes --package semantic-release@24 \
+                    --package @semantic-release/changelog@6 \
+                    --package @semantic-release/git@10 \
+                    semantic-release
 
                   # Detect whether this push was released: semantic-release tags HEAD.
                   git fetch --force --tags
@@ -48,6 +67,7 @@ jobs:
 
     build:
         needs: release
+        if: ${{ !cancelled() && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
         strategy:
             fail-fast: false
             matrix:
@@ -75,6 +95,8 @@ jobs:
         steps:
             - name: Check out repository
               uses: actions/checkout@v4
+              with:
+                  ref: ${{ needs.release.outputs.new_tag || github.sha }}
 
             - name: Set up Node.js
               uses: actions/setup-node@v4
@@ -121,6 +143,32 @@ jobs:
                   name: ${{ matrix.artifact-name }}
                   if-no-files-found: warn
                   path: |
+                      release/*.deb
+                      release/*.AppImage
+                      release/*.exe
+                      release/*.dmg
+                      release/*.zip
+
+    publish:
+        needs: [release, build]
+        if: ${{ !cancelled() && needs.release.result == 'success' && needs.build.result == 'success' && needs.release.outputs.new_tag != '' }}
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Download installers
+              uses: actions/download-artifact@v4
+              with:
+                  pattern: '*'
+                  merge-multiple: true
+                  path: release
+
+            - name: Attach installers to GitHub release
+              uses: softprops/action-gh-release@v2
+              with:
+                  tag_name: ${{ needs.release.outputs.new_tag }}
+                  fail_on_unmatched_files: true
+                  files: |
                       release/*.deb
                       release/*.AppImage
                       release/*.exe

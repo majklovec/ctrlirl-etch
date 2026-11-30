@@ -2,7 +2,7 @@
 // tag, bumps package.json, prepends release notes to CHANGELOG.md, commits both,
 // and publishes the tag + GitHub release.
 export default {
-    branch: ["main", "master"],
+    branches: ["main", "master"],
     plugins: [
         "@semantic-release/commit-analyzer",
         "@semantic-release/release-notes-generator",
