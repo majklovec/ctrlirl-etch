@@ -1,3 +1,12 @@
+# 1.0.0 (2026-11-30)
+
+
+### Features
+
+* **drives:** push drive changes to renderer ([9c54a0c](https://github.com/majklovec/ctrlirl-etch/commit/9c54a0c65afe800c6beb89d0da90583e82e91f26))
+* **flashing:** add armbian release support ([d08ffd5](https://github.com/majklovec/ctrlirl-etch/commit/d08ffd553f257d90d65b35ad2795c363f9077038))
+* **release:** add semantic release workflow ([0a6fd4a](https://github.com/majklovec/ctrlirl-etch/commit/0a6fd4a209f5d64a60c3ca915731031aff46fca9))
+
 # Changelog
 
 All notable changes to this project are documented in this file.
