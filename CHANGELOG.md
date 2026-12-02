@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.1.0...v1.2.0) (2026-12-02)
+
+
+### Features
+
+* **renderer:** add quarter flash progress ([f1a89cd](https://github.com/majklovec/ctrlirl-etch/commit/f1a89cdf1aa733017945b1655326eb24209706b1))
+
 # [1.1.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.0.0...v1.1.0) (2026-12-02)
 
 
