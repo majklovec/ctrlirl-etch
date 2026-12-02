@@ -1,13 +1,7 @@
 import m from 'mithril';
+import { i18n } from '../i18n';
 import { store, flashActive, canFlash, formatBytes, formatSpeed, formatEta } from '../store';
 import type { FlashStage } from '../../shared/types';
-
-const stageLabel: Record<FlashStage, string> = {
-  download: 'Downloading',
-  decompressing: 'Decompressing',
-  flashing: 'Writing',
-  verifying: 'Verifying',
-};
 
 const clampPct = (n: number): number => Math.min(100, Math.max(0, n));
 
@@ -18,11 +12,11 @@ function stageRow(stage: FlashStage, pct: number, active: boolean): m.Vnode {
   if (done) cls.push('stage--done');
   if (active) cls.push('stage--active');
   return m('.stage', { class: cls.join(' ') }, [
-    m('.stage__name', stageLabel[stage]),
+    m('.stage__name', i18n.t(`flash.stage.${stage}`)),
     m('.stage__track', [
       m('.stage__fill', { style: { width: `${clampPct(pct)}%` } }),
     ]),
-    m('.stage__pct', done ? '✓' : `${Math.round(pct)}%`),
+    m('.stage__pct', done ? '✓' : (pct / 100).toLocaleString(i18n.language, { style: 'percent' })),
   ]);
 }
 
@@ -39,51 +33,52 @@ export const FlashProgress = {
         stageRow(s.stage, s.pct, s.stage === progress.stage),
       );
       return m('.card.card--action', [
-        m('h2', `${stageLabel[progress.stage]}…`),
+        m('h2', i18n.t('flash.activeStage', { stage: i18n.t(`flash.stage.${progress.stage}`) })),
         m('.stages', rows),
         m('.progress__stats', [
-          m('.stat', [m('.stat__k', 'Written'), m('.stat__v', formatBytes(progress.position))]),
+          m('.stat', [m('.stat__k', i18n.t('flash.stats.written')), m('.stat__v', formatBytes(progress.position))]),
           m('.stat', [
-            m('.stat__k', 'Total'),
-            m('.stat__v', progress.size !== null ? formatBytes(progress.size) : 'streaming'),
+            m('.stat__k', i18n.t('flash.stats.total')),
+            m('.stat__v', progress.size !== null ? formatBytes(progress.size) : i18n.t('flash.stats.streaming')),
           ]),
-          m('.stat', [m('.stat__k', 'Speed'), m('.stat__v', formatSpeed(progress.speed))]),
-          m('.stat', [m('.stat__k', 'Avg'), m('.stat__v', formatSpeed(progress.averageSpeed))]),
-          m('.stat', [m('.stat__k', 'ETA'), m('.stat__v', formatEta(progress.eta))]),
+          m('.stat', [m('.stat__k', i18n.t('flash.stats.speed')), m('.stat__v', formatSpeed(progress.speed))]),
+          m('.stat', [m('.stat__k', i18n.t('flash.stats.average')), m('.stat__v', formatSpeed(progress.averageSpeed))]),
+          m('.stat', [m('.stat__k', i18n.t('flash.stats.eta')), m('.stat__v', formatEta(progress.eta))]),
         ]),
-        m('button.button.button--danger', { onclick: () => store.cancelFlash() }, 'Cancel'),
+        m('button.button.button--danger', { onclick: () => store.cancelFlash() }, i18n.t('flash.cancel')),
       ]);
     }
 
     // --- Success -----------------------------------------------------------
     if (status === 'done') {
       return m('.card.card--action', [
-        m('h2', '✔ Flash complete'),
-        m('p.muted', 'The image was written and verified successfully.'),
-        m('button.button', { onclick: () => store.reset() }, 'Flash again'),
+        m('h2', i18n.t('flash.complete')),
+        m('p.muted', i18n.t('flash.verified')),
+        m('button.button', { onclick: () => store.reset() }, i18n.t('flash.again')),
       ]);
     }
 
     // --- Error -------------------------------------------------------------
     if (status === 'error' && result) {
       const cancelled = result.error?.includes('Cancelled');
+      const detail = result.error === 'Cancelled by user' ? i18n.t('flash.cancelledByUser') : result.error;
       return m('.card.card--action', [
-        m('h2', cancelled ? 'Cancelled' : '✖ Flash failed'),
-        result.error ? m('pre.error-box', result.error) : null,
-        m('button.button', { onclick: () => store.reset() }, 'Flash again'),
+        m('h2', i18n.t(cancelled ? 'flash.cancelled' : 'flash.failed')),
+        detail ? m('pre.error-box', detail) : null,
+        m('button.button', { onclick: () => store.reset() }, i18n.t('flash.again')),
       ]);
     }
 
     // --- Idle --------------------------------------------------------------
     return m('.card.card--action', [
-      m('h2', '3 · Flash'),
+      m('h2', i18n.t('flash.heading')),
       !ready
-        ? m('p.muted', 'Select an image source and a target drive to begin.')
-        : m('p.muted', 'Your data on the target drive will be permanently erased.'),
+        ? m('p.muted', i18n.t('flash.selectSourceAndDrive'))
+        : m('p.muted', i18n.t('flash.eraseWarning')),
       m('button.button.button--big', {
         disabled: !ready || !canFlash(store.state),
         onclick: () => void store.startFlash(),
-      }, 'Flash image'),
+      }, i18n.t('flash.start')),
     ]);
   },
 };

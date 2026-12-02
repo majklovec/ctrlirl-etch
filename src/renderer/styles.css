@@ -104,7 +104,7 @@ body {
     flex-direction: column;
 }
 
-/* Header: brand mark + name, on a blurred tinted bar. */
+/* Header: brand and language selector on a blurred tinted bar. */
 .app__header {
     display: flex;
     align-items: center;
@@ -131,6 +131,14 @@ body {
     font-size: 1.3rem;
     font-weight: 700;
     letter-spacing: 0.01em;
+}
+
+.app__header .app__language {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    padding-block: 0.4rem;
+    font-size: 0.9rem;
+    cursor: pointer;
 }
 
 .app__tagline {

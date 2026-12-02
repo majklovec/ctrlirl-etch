@@ -63,6 +63,8 @@ C. Mithril.js Frontend (src/renderer/)
 • Keep Mithril components pure and stateless; read from a singleton AppState in store.ts.
 • CRITICAL: Because IPC callbacks (onFlashProgress) fire outside Mithril's event loop, explicitly call m.redraw() inside every IPC listener callback that mutates AppState.
 • Disable all inputs (SourceSelector, DriveList) while AppState.status === 'flashing'.
+• The header language selector switches the renderer between English and Czech immediately, without resetting selections or flash progress. The preference is saved locally. On first launch the renderer uses the first supported system language, falling back to English.
+• Keep matching i18next keys in [the English catalog](./src/renderer/locales/en.json) and [the Czech catalog](./src/renderer/locales/cs.json). External names, paths, and raw diagnostic details are not translated.
 
 5. Native Dependencies & Packaging Constraints
 

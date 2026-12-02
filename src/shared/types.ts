@@ -56,8 +56,8 @@ export interface FlashResult {
  * other artefacts are filtered out.
  */
 export interface ArmbianImage {
-  /** Storage target this image is meant for, e.g. "SD card" or "eMMC". */
-  label: string;
+  /** Storage target this image is meant for. */
+  target: 'sdCard' | 'emmc';
   /** The asset file name, e.g. `v1.3.0-Armbian_CtrlIRL_..._minimal.img.xz`. */
   name: string;
   /** Asset size in bytes. */

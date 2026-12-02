@@ -1,0 +1,59 @@
+{
+  "language": "Jazyk",
+  "releases": {
+    "heading": "1 · Vydání Armbianu",
+    "refresh": "Obnovit",
+    "refreshTitle": "Obnovit seznam vydání",
+    "loading": "Načítání…",
+    "loadingList": "Načítání vydání Armbianu…",
+    "refreshing": "Obnovování…",
+    "loadError": "Vydání Armbianu se nepodařilo načíst: {{error}}",
+    "retry": "Zkusit znovu",
+    "empty": "Nebyla nalezena žádná vydání s obrazy k zápisu.",
+    "prerelease": "předběžné vydání",
+    "imageTarget": {
+      "sdCard": "Karta SD",
+      "emmc": "eMMC"
+    }
+  },
+  "drives": {
+    "heading": "2 · Cílový disk",
+    "empty": "Nebyly nalezeny žádné vyměnitelné disky. Připojte USB disk a zobrazí se zde.",
+    "bus": "sběrnice: {{type}}",
+    "removable": "vyměnitelný",
+    "system": "systémový",
+    "mounted": "připojeno: {{paths}}"
+  },
+  "flash": {
+    "heading": "3 · Zápis obrazu",
+    "selectSourceAndDrive": "Nejprve vyberte obraz a cílový disk.",
+    "eraseWarning": "Všechna data na cílovém disku budou trvale smazána.",
+    "start": "Zapsat obraz",
+    "cancel": "Zrušit",
+    "again": "Zapsat znovu",
+    "complete": "✔ Zápis dokončen",
+    "verified": "Obraz byl úspěšně zapsán a ověřen.",
+    "failed": "✖ Zápis selhal",
+    "cancelled": "Zrušeno",
+    "cancelledByUser": "Zrušeno uživatelem",
+    "stage": {
+      "download": "Stahování",
+      "decompressing": "Rozbalování",
+      "flashing": "Zápis",
+      "verifying": "Ověřování"
+    },
+    "activeStage": "{{stage}}…",
+    "stats": {
+      "written": "Zapsáno",
+      "total": "Celkem",
+      "streaming": "přenos dat",
+      "speed": "Rychlost",
+      "average": "Průměr",
+      "eta": "Zbývá"
+    }
+  },
+  "time": {
+    "minutesAndSeconds": "{{minutes}} min {{seconds}} s",
+    "seconds": "{{seconds}} s"
+  }
+}

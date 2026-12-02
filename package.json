@@ -16,6 +16,7 @@
   "dependencies": {
     "@vscode/sudo-prompt": "^9.3.2",
     "etcher-sdk": "^10.3.1",
+    "i18next": "^27.2.10",
     "mithril": "^2.3.8"
   },
   "devDependencies": {

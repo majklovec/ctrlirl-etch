@@ -1,5 +1,6 @@
 import m from "mithril";
 import type { ArmbianImage, ArmbianRelease } from "../../shared/types";
+import { i18n } from "../i18n";
 import {
 	canFlash,
 	flashActive,
@@ -27,7 +28,7 @@ function ImageRow({ image }: { image: ArmbianImage }) {
 			m(".release-image__meta", [
 				m(
 					"span.muted.release-image__name",
-					image.label.replaceAll("_", " ").replaceAll("-", " "),
+					i18n.t(`releases.imageTarget.${image.target}`),
 				),
 				m("span.size", formatBytes(image.size)),
 			]),
@@ -39,7 +40,7 @@ function ReleaseCard({ release }: { release: ArmbianRelease }) {
 	return m(".release", [
 		m(".release__head", [
 			m(".release__tag", release.tag),
-			release.prerelease ? m("span.badge.warn", "prerelease") : null,
+			release.prerelease ? m("span.badge.warn", i18n.t("releases.prerelease")) : null,
 			m(".release__date.muted", formatDate(release.publishedAt)),
 		]),
 		m(
@@ -66,35 +67,34 @@ export const ArmbianReleases = {
 
 		return m(".card", [
 			m(".card-head", [
-				m("h2", "1 · Armbian releases"),
+				m("h2", i18n.t("releases.heading")),
 				m(
 					"button.button.button--secondary",
 					{
 						disabled: refreshDisabled,
-						title: "Refresh release list",
+						title: i18n.t("releases.refreshTitle"),
 						onclick: () => void store.loadArmbianReleases(),
 					},
-					armbianLoading ? "Loading…" : "Refresh",
+					i18n.t(armbianLoading ? "releases.loading" : "releases.refresh"),
 				),
 			]),
 
 			armbianLoading && armbianReleases === null
-				? m("p.muted", "Loading Armbian releases…")
+				? m("p.muted", i18n.t("releases.loadingList"))
 				: armbianReleases === null && armbianError
 					? m("p.muted", [
-							"Could not load Armbian releases: ",
-							m("span", armbianError),
+							i18n.t("releases.loadError", { error: armbianError }),
 							" ",
 							m(
 								"button.link",
 								{ onclick: () => void store.loadArmbianReleases() },
-								"Try again",
+								i18n.t("releases.retry"),
 							),
 						])
 					: armbianReleases === null
 						? null
 						: armbianReleases.length === 0
-							? m("p.muted", "No releases found with flashable images.")
+							? m("p.muted", i18n.t("releases.empty"))
 							: m(
 									".release-list",
 									armbianReleases
@@ -103,7 +103,7 @@ export const ArmbianReleases = {
 								),
 
 			armbianReleases !== null && armbianLoading
-				? m("p.muted.release-refreshing", "Refreshing…")
+				? m("p.muted.release-refreshing", i18n.t("releases.refreshing"))
 				: null,
 		]);
 	},

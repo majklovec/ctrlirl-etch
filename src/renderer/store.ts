@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { i18n } from './i18n';
 import type {
   ArmbianImage,
   ArmbianRelease,
@@ -276,7 +277,13 @@ export function formatBytes(bytes: number | null | undefined): string {
     value /= 1024;
     unit += 1;
   }
-  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${UNITS[unit]}`;
+  const fractionDigits = value >= 100 ? 0 : 1;
+  const formatted = value.toLocaleString(i18n.language, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+    useGrouping: false,
+  });
+  return `${formatted} ${UNITS[unit]}`;
 }
 
 export function formatSpeed(bytesPerSecond: number | null | undefined): string {
@@ -288,9 +295,11 @@ export function formatSpeed(bytesPerSecond: number | null | undefined): string {
 
 export function formatEta(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return '—';
-  const m = Math.floor(seconds / 60);
+  const minutes = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
-  return m > 0 ? `${m}m ${s.toString().padStart(2, '0')}s` : `${s}s`;
+  return minutes > 0
+    ? i18n.t('time.minutesAndSeconds', { minutes, seconds: s.toString().padStart(2, '0') })
+    : i18n.t('time.seconds', { seconds: s });
 }
 
 /**
@@ -315,9 +324,8 @@ export function parseArmbianReleases(raw: unknown): ArmbianRelease[] {
       const url = typeof asset.browser_download_url === 'string' ? asset.browser_download_url : '';
       const size = typeof asset.size === 'number' ? asset.size : 0;
       if (!name || !url || !FLASHABLE_IMAGE_RE.test(name)) continue;
-      const isEmmc = /emmc/i.test(name);
       images.push({
-        label: isEmmc ? 'eMMC' : 'SD card',
+        target: /emmc/i.test(name) ? 'emmc' : 'sdCard',
         name,
         size,
         url,
@@ -342,5 +350,5 @@ export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  return date.toLocaleDateString(i18n.language, { day: '2-digit', month: 'short', year: 'numeric' });
 }

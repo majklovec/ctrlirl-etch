@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { i18n } from '../i18n';
 import { store, formatBytes, canFlash } from '../store';
 import type { DriveInfo } from '../../shared/types';
 
@@ -16,9 +17,9 @@ export const DriveList = {
     const disabled = !canFlash(store.state);
 
     return m('.card', [
-      m('.card-head', [m('h2', '2 · Target drive')]),
+      m('.card-head', [m('h2', i18n.t('drives.heading'))]),
       drives.length === 0
-        ? m('.muted', 'No removable drives detected. Plug in a USB stick and it will appear here.')
+        ? m('.muted', i18n.t('drives.empty'))
         : m('.drive-list', drives.map((drive) => {
           const selected = drive.device === selectedDrive;
           const dangerous = drive.isSystem || drive.mountpoints.length > 0;
@@ -37,11 +38,11 @@ export const DriveList = {
               m('.drive__body', [
                 m('.drive__title', driveLabel(drive)),
                 m('.drive__meta', [
-                  m('span.muted', drive.busType ? `bus: ${drive.busType}` : ''),
-                  drive.isRemovable ? m('span.badge', 'removable') : null,
-                  drive.isSystem ? m('span.badge.off', 'system') : null,
+                  m('span.muted', drive.busType ? i18n.t('drives.bus', { type: drive.busType }) : ''),
+                  drive.isRemovable ? m('span.badge', i18n.t('drives.removable')) : null,
+                  drive.isSystem ? m('span.badge.off', i18n.t('drives.system')) : null,
                   drive.mountpoints.length > 0
-                    ? m('span.badge.warn', `mounted: ${drive.mountpoints.join(', ')}`)
+                    ? m('span.badge.warn', i18n.t('drives.mounted', { paths: drive.mountpoints.join(', ') }))
                     : null,
                 ]),
               ]),
