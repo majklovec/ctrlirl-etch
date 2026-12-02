@@ -91,8 +91,11 @@ class Store {
     this.api.onFlashComplete((result) => {
       this.state.result = result;
       this.state.status = result.success ? 'done' : 'error';
-      this.state.progress = null;
-      this.state.stages = [];
+      // Keep the final stage progress + telemetry so the UI can show the
+      // finished bar; on success every observed stage is complete.
+      if (result.success) {
+        for (const stage of this.state.stages) stage.pct = 100;
+      }
       this.redraw();
       void this.refreshDrives();
     });

@@ -41,6 +41,12 @@
     --success: var(--ok);
     --danger: var(--bad);
 
+    /* Flash stage colors — one per quarter of the flash progress bar */
+    --stage-download: #38bdf8;
+    --stage-decompressing: #a78bfa;
+    --stage-flashing: #fbbf24;
+    --stage-verifying: #34d399;
+
     /* Text on an accent / status fill (buttons, selected cards). */
     --on-accent: #fff;
 
@@ -603,55 +609,65 @@ body {
     transition: width 0.2s ease;
 }
 
-/* Flash phase stepper (downloading → decompressing → writing → verifying) */
-.stages {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
+/* Flash progress — one bar with four quarters (one per stage) + label row */
+.stages-wrap {
     margin-bottom: 1rem;
 }
-.stage {
-    display: grid;
-    grid-template-columns: 9rem 1fr 2.5rem;
-    align-items: center;
-    gap: 0.75rem;
-}
-.stage__name {
-    font-size: 0.8rem;
-    color: var(--muted);
-}
-.stage--active .stage__name {
-    color: var(--text, inherit);
-    font-weight: 600;
-}
-.stage__track {
-    height: 8px;
+.stages {
+    display: flex;
+    gap: 2px;
+    height: 16px;
+    padding: 2px;
     border-radius: var(--radius-pill);
     background: var(--card-subtle);
     border: 1px solid var(--border);
-    overflow: hidden;
 }
-.stage__fill {
-    height: 100%;
+.stage-quarter {
+    flex: 1 1 0;
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+}
+.stage-quarter__fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
     width: 0%;
-    background: var(--card-subtle);
+    background: var(--stage-color);
     transition: width 0.2s ease;
 }
-.stage--active .stage__fill {
-    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+.stages .stage-quarter:nth-child(1) { --stage-color: var(--stage-download); }
+.stages .stage-quarter:nth-child(2) { --stage-color: var(--stage-decompressing); }
+.stages .stage-quarter:nth-child(3) { --stage-color: var(--stage-flashing); }
+.stages .stage-quarter:nth-child(4) { --stage-color: var(--stage-verifying); }
+.stage-labels {
+    display: flex;
+    gap: 2px;
+    margin-top: 0.4rem;
 }
-.stage--done .stage__fill {
-    background: var(--accent);
-    opacity: 0.55;
-}
-.stage__pct {
-    font-size: 0.75rem;
-    text-align: right;
+.stage-label {
+    flex: 1 1 0;
+    text-align: center;
+    font-size: 0.72rem;
     color: var(--muted);
-    font-variant-numeric: tabular-nums;
 }
-.stage--done .stage__pct {
+.stage-labels .stage-label:nth-child(1) { --stage-color: var(--stage-download); }
+.stage-labels .stage-label:nth-child(2) { --stage-color: var(--stage-decompressing); }
+.stage-labels .stage-label:nth-child(3) { --stage-color: var(--stage-flashing); }
+.stage-labels .stage-label:nth-child(4) { --stage-color: var(--stage-verifying); }
+.stage-label--done {
+    color: var(--stage-color);
+    opacity: 0.85;
+}
+.stage-label--active {
+    color: var(--stage-color);
+    font-weight: 600;
+}
+.stage-pct-live {
+    margin-left: 0.5rem;
     color: var(--accent);
+    font-variant-numeric: tabular-nums;
 }
 
 .progress__stats {
