@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.0.0...v1.1.0) (2026-12-02)
+
+
+### Features
+
+* **renderer:** add i18n language switching ([532436d](https://github.com/majklovec/ctrlirl-etch/commit/532436d38e57265998c6b7cea9b1f87c6a6dcbe8))
+
 # 1.0.0 (2026-11-30)
 
 
