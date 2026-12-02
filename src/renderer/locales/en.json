@@ -1,59 +1,59 @@
 {
-  "language": "Language",
-  "releases": {
-    "heading": "1 · Armbian releases",
-    "refresh": "Refresh",
-    "refreshTitle": "Refresh release list",
-    "loading": "Loading…",
-    "loadingList": "Loading Armbian releases…",
-    "refreshing": "Refreshing…",
-    "loadError": "Could not load Armbian releases: {{error}}",
-    "retry": "Try again",
-    "empty": "No releases found with flashable images.",
-    "prerelease": "prerelease",
-    "imageTarget": {
-      "sdCard": "SD card",
-      "emmc": "eMMC"
-    }
-  },
-  "drives": {
-    "heading": "2 · Target drive",
-    "empty": "No removable drives detected. Plug in a USB stick and it will appear here.",
-    "bus": "bus: {{type}}",
-    "removable": "removable",
-    "system": "system",
-    "mounted": "mounted: {{paths}}"
-  },
-  "flash": {
-    "heading": "3 · Flash",
-    "selectSourceAndDrive": "Select an image source and a target drive to begin.",
-    "eraseWarning": "Your data on the target drive will be permanently erased.",
-    "start": "Flash image",
-    "cancel": "Cancel",
-    "again": "Flash again",
-    "complete": "✔ Flash complete",
-    "verified": "The image was written and verified successfully.",
-    "failed": "✖ Flash failed",
-    "cancelled": "Cancelled",
-    "cancelledByUser": "Cancelled by user",
-    "stage": {
-      "download": "Downloading",
-      "decompressing": "Decompressing",
-      "flashing": "Writing",
-      "verifying": "Verifying"
+    "language": "Language",
+    "releases": {
+        "heading": "1 · CtrlIRL releases",
+        "refresh": "Refresh",
+        "refreshTitle": "Refresh release list",
+        "loading": "Loading…",
+        "loadingList": "Loading CtrlIRL releases…",
+        "refreshing": "Refreshing…",
+        "loadError": "Could not load CtrlIRL releases: {{error}}",
+        "retry": "Try again",
+        "empty": "No releases found with flashable images.",
+        "prerelease": "prerelease",
+        "imageTarget": {
+            "sdCard": "SD card",
+            "emmc": "eMMC"
+        }
     },
-    "activeStage": "{{stage}}…",
-    "stats": {
-      "written": "Written",
-      "total": "Total",
-      "streaming": "streaming",
-      "speed": "Speed",
-      "average": "Avg",
-      "eta": "ETA"
+    "drives": {
+        "heading": "2 · Target drive",
+        "empty": "No removable drives detected. Plug in a USB stick and it will appear here.",
+        "bus": "bus: {{type}}",
+        "removable": "removable",
+        "system": "system",
+        "mounted": "mounted: {{paths}}"
+    },
+    "flash": {
+        "heading": "3 · Flash",
+        "selectSourceAndDrive": "Select an image source and a target drive to begin.",
+        "eraseWarning": "Your data on the target drive will be permanently erased.",
+        "start": "Flash image",
+        "cancel": "Cancel",
+        "again": "Flash again",
+        "complete": "✔ Flash complete",
+        "verified": "The image was written and verified successfully.",
+        "failed": "✖ Flash failed",
+        "cancelled": "Cancelled",
+        "cancelledByUser": "Cancelled by user",
+        "stage": {
+            "download": "Downloading",
+            "decompressing": "Decompressing",
+            "flashing": "Writing",
+            "verifying": "Verifying"
+        },
+        "activeStage": "{{stage}}…",
+        "stats": {
+            "written": "Written",
+            "total": "Total",
+            "streaming": "streaming",
+            "speed": "Speed",
+            "average": "Avg",
+            "eta": "ETA"
+        }
+    },
+    "time": {
+        "minutesAndSeconds": "{{minutes}}m {{seconds}}s",
+        "seconds": "{{seconds}}s"
     }
-  },
-  "time": {
-    "minutesAndSeconds": "{{minutes}}m {{seconds}}s",
-    "seconds": "{{seconds}}s"
-  }
 }

@@ -1,5 +1,7 @@
+// biome-ignore lint/style/useImportType: <explanation>
 import m from "mithril";
 import type { ArmbianImage, ArmbianRelease } from "../../shared/types";
+import { defineComponent } from "../component";
 import { i18n } from "../i18n";
 import {
 	canFlash,
@@ -8,7 +10,6 @@ import {
 	formatDate,
 	store,
 } from "../store";
-import { defineComponent } from "../component";
 
 /** Only the most recent releases are shown (releases are stored newest-first). */
 const MAX_RELEASES = 3;
@@ -54,7 +55,9 @@ const ReleaseCard = defineComponent({
 					{release.prerelease && (
 						<span class="badge warn">{i18n.t("releases.prerelease")}</span>
 					)}
-					<div class="release__date muted">{formatDate(release.publishedAt)}</div>
+					<div class="release__date muted">
+						{formatDate(release.publishedAt)}
+					</div>
 				</div>
 				<div class="release-images">
 					{release.images.map((image) => (
@@ -93,9 +96,9 @@ const ReleaseListBody = defineComponent({
 		}
 		return (
 			<div class="release-list">
-				{armbianReleases
-					.slice(0, MAX_RELEASES)
-					.map((release) => <ReleaseCard key={release.tag} release={release} />)}
+				{armbianReleases.slice(0, MAX_RELEASES).map((release) => (
+					<ReleaseCard key={release.tag} release={release} />
+				))}
 			</div>
 		);
 	},
@@ -134,7 +137,9 @@ export const ArmbianReleases = defineComponent({
 				<ReleaseListBody />
 
 				{armbianReleases !== null && armbianLoading && (
-					<p class="muted release-refreshing">{i18n.t("releases.refreshing")}</p>
+					<p class="muted release-refreshing">
+						{i18n.t("releases.refreshing")}
+					</p>
 				)}
 			</div>
 		);
