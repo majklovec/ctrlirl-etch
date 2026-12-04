@@ -1,3 +1,10 @@
+# [1.3.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+
+### Features
+
+* **renderer:** add flash sounds and pct colors ([1f29952](https://github.com/majklovec/ctrlirl-etch/commit/1f29952afb2dcacfc9990b840a7210c038a4f1cb))
+
 # [1.2.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.1.0...v1.2.0) (2026-12-02)
 
 

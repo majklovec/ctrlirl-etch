@@ -1,7 +1,7 @@
 {
   "name": "ctrlirl-etch",
   "productName": "CtrlIRL Etch",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Cross-platform OS image flasher built with Electron, Mithril.js and etcher-sdk",
   "author": {
     "name": "CtrlIRL",
