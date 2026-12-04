@@ -637,10 +637,18 @@ body {
     background: var(--stage-color);
     transition: width 0.2s ease;
 }
-.stages .stage-quarter:nth-child(1) { --stage-color: var(--stage-download); }
-.stages .stage-quarter:nth-child(2) { --stage-color: var(--stage-decompressing); }
-.stages .stage-quarter:nth-child(3) { --stage-color: var(--stage-flashing); }
-.stages .stage-quarter:nth-child(4) { --stage-color: var(--stage-verifying); }
+.stages .stage-quarter:nth-child(1) {
+    --stage-color: var(--stage-download);
+}
+.stages .stage-quarter:nth-child(2) {
+    --stage-color: var(--stage-decompressing);
+}
+.stages .stage-quarter:nth-child(3) {
+    --stage-color: var(--stage-flashing);
+}
+.stages .stage-quarter:nth-child(4) {
+    --stage-color: var(--stage-verifying);
+}
 .stage-labels {
     display: flex;
     gap: 2px;
@@ -652,10 +660,18 @@ body {
     font-size: 0.72rem;
     color: var(--muted);
 }
-.stage-labels .stage-label:nth-child(1) { --stage-color: var(--stage-download); }
-.stage-labels .stage-label:nth-child(2) { --stage-color: var(--stage-decompressing); }
-.stage-labels .stage-label:nth-child(3) { --stage-color: var(--stage-flashing); }
-.stage-labels .stage-label:nth-child(4) { --stage-color: var(--stage-verifying); }
+.stage-labels .stage-label:nth-child(1) {
+    --stage-color: var(--stage-download);
+}
+.stage-labels .stage-label:nth-child(2) {
+    --stage-color: var(--stage-decompressing);
+}
+.stage-labels .stage-label:nth-child(3) {
+    --stage-color: var(--stage-flashing);
+}
+.stage-labels .stage-label:nth-child(4) {
+    --stage-color: var(--stage-verifying);
+}
 .stage-label--done {
     color: var(--stage-color);
     opacity: 0.85;
@@ -668,6 +684,18 @@ body {
     margin-left: 0.5rem;
     color: var(--accent);
     font-variant-numeric: tabular-nums;
+}
+.stage-pct-live--download {
+    color: var(--stage-download);
+}
+.stage-pct-live--decompressing {
+    color: var(--stage-decompressing);
+}
+.stage-pct-live--flashing {
+    color: var(--stage-flashing);
+}
+.stage-pct-live--verifying {
+    color: var(--stage-verifying);
 }
 
 .progress__stats {

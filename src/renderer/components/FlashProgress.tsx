@@ -122,7 +122,11 @@ export const FlashProgress = defineComponent({
 				<div class="card card--action">
 					<h2>
 						{label}
-						{pctText !== null && <span class="stage-pct-live">{pctText}</span>}
+						{pctText !== null && (
+							<span class={`stage-pct-live stage-pct-live--${progress.stage}`}>
+								{pctText}
+							</span>
+						)}
 					</h2>
 					<StagesBar
 						stages={store.state.stages}
