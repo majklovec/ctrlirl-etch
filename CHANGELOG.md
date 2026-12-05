@@ -1,3 +1,10 @@
+# [1.5.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.4.0...v1.5.0) (2026-12-05)
+
+
+### Features
+
+* **renderer:** add melody engine and fix cs locale strings ([9eff115](https://github.com/majklovec/ctrlirl-etch/commit/9eff1150522f134ecd6490b7ceb5b4a07b185a44))
+
 # [1.4.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.3.0...v1.4.0) (2026-12-05)
 
 
