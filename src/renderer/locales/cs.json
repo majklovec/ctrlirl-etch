@@ -1,7 +1,7 @@
 {
     "language": "Jazyk",
     "releases": {
-        "heading": "1 · Verze CtrlIRL image",
+        "heading": "1 · Verze CtrlIRL",
         "refresh": "Obnovit",
         "refreshTitle": "Obnovit seznam vydání",
         "loading": "Načítání…",
@@ -12,7 +12,7 @@
         "empty": "Nebyla nalezena žádná vydání s obrazy k zápisu.",
         "prerelease": "předběžné vydání",
         "imageTarget": {
-            "sdCard": "Karta SD",
+            "sdCard": "SD karta",
             "emmc": "eMMC"
         }
     },
@@ -25,7 +25,7 @@
         "mounted": "připojeno: {{paths}}"
     },
     "flash": {
-        "heading": "3 · Zápis obrazu",
+        "heading": "3 · Zápis",
         "selectSourceAndDrive": "Nejprve vyberte obraz a cílový disk.",
         "eraseWarning": "Všechna data na cílovém disku budou trvale smazána.",
         "start": "Zapsat obraz",
