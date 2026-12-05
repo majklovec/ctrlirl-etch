@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.3.0...v1.4.0) (2026-12-05)
+
+
+### Features
+
+* **renderer:** use grid for release images ([8f611a2](https://github.com/majklovec/ctrlirl-etch/commit/8f611a2914234c1d781431224e24d4b029424df2))
+
 # [1.3.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.2.0...v1.3.0) (2026-12-04)
 
 
