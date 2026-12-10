@@ -395,9 +395,11 @@ export function formatDate(iso: string | null | undefined): string {
     if (!iso) return "";
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleDateString(i18n.language, {
+    return date.toLocaleString(i18n.language, {
         day: "2-digit",
         month: "short",
         year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
     });
 }
