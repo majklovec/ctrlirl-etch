@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.5.0...v1.6.0) (2026-12-10)
+
+
+### Features
+
+* **renderer:** include time in formatted dates ([533348a](https://github.com/majklovec/ctrlirl-etch/commit/533348a4a9b3f8e9b884ffc77bb61ccb507c5aa4))
+
 # [1.5.0](https://github.com/majklovec/ctrlirl-etch/compare/v1.4.0...v1.5.0) (2026-12-05)
 
 
